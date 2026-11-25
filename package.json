@@ -1,7 +1,7 @@
 {
   "name": "regateo",
   "version": "0.1.0",
-  "description": "Agente de negociación en un marketplace simulado (aprendizaje LangChain / LangGraph)",
+  "description": "Negotiation agent in a simulated marketplace (LangChain / LangGraph learning project)",
   "type": "module",
   "private": true,
   "scripts": {

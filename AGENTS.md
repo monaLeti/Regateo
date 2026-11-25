@@ -12,7 +12,6 @@ Software engineer with web experience. Wants to deepen LLM agents by writing the
 - Propose the next concrete goal, review code, and give hints.
 - Explain the *why* behind LangChain/LangGraph abstractions when useful.
 - Reply in Spanish.
-- After each step: propose short exercises (easy → medium) with a clear “done” criterion.
 
 ## Stack and conventions
 

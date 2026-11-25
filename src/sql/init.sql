@@ -1,0 +1,15 @@
+CREATE TABLE Users (
+    user_id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+    name VARCHAR(100) NOT NULL
+);
+CREATE TABLE Products (
+    product_id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+    name VARCHAR(100) NOT NULL,
+    description VARCHAR(300),
+    price INTEGER NOT NULL,
+    minPrice INTEGER,
+    user_id INTEGER NOT NULL,
+    CONSTRAINT fk_User
+    FOREIGN KEY (user_id)
+    REFERENCES Users(user_id)
+);
