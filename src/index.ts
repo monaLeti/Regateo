@@ -1,75 +1,74 @@
-/**
- * Create an agent who initialize a database with random data to be used later
- * 
- */
-import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import Database from "better-sqlite3";
 import { z } from "zod";
-import { tool, createAgent } from "langchain"
+import Database from "better-sqlite3";
+import { tool, createAgent } from "langchain";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const sqlDirectory = path.join(__dirname, "sql");
-const dbPath = path.join(__dirname, "regateo.db");
+const dbPath = path.join(__dirname, "db", "regateo.db");
 const db = new Database(dbPath);
 
-// Read sql/init.sql to create Tables
-function initDB(db: Database.Database) {
-    const sql = fs.readFileSync(path.join(sqlDirectory, 'init.sql'), "utf8");
-    db.exec(sql);
-    return sql;
-}
+// Product schema
+const ProductSchema = z.object({
+    name: z.string(),
+    description: z.string(),
+    price: z.number(),
+})
 
-async function insertDataToDatabase(sqlSchema: string) {
-    // Create the agent who will be added random data to each table
-    const addDataPrompt = `
-        You are an agent who is going to insert data inside the two tables: Users and Products.
-        Rules:
-        - Each user is able to create several products. Follow the schema defined inside
-        ${sqlSchema}. You will see that User contains a name, Product also has name and other parameters.
-        - Add 5 users with different names
-        - Add 5 products per user. Some products refers to the same object. Por example, user A and user B sell similar product B
-        - Some products has better description than others.
-        - Return a summary about what you have done.
-    `;
+// Products schema
+const ProductsSchema = z.object({
+    products:  z.array(ProductSchema)
+})
 
+type Product = z.infer<typeof ProductSchema>
+type Products = z.infer<typeof ProductsSchema>
 
-    const initializeDB = tool(({insertQuery}) => {
-        return db.prepare(insertQuery).run()
-    }, {
-        name: "init_db",
-        description: "Execute INSERT SQL command",
-        schema: z.object({
-            insertQuery: z.string().describe("The INSERT command")
-        })
-    });
+// Search product tool
+const searchProduct = tool(({products}) => {
+    /* Bind the terms
+        db.prepare(
+            `SELECT * FROM Products WHERE name LIKE ? OR description LIKE ?`
+        ).all(`%${term}%`, `%${term}%`);
+    */
+   const allParameters = products.flatMap(p => [`%${p}%`, `%${p}%`]);
+   const selectSentece = `SELECT name, description, price FROM Products WHERE `
 
-    const agent = createAgent({
-        model: 'anthropic:claude-sonnet-4-6',
-        tools: [initializeDB],
-        systemPrompt: addDataPrompt
-    });
+   const filter = products.map(() => {
+    return '(name LIKE ? OR description LIKE ? )'
+   }).join(' OR ');
+   const sqlSearchSentence = selectSentece + filter;
+   const dbResults = db.prepare(sqlSearchSentence).all(...allParameters) as Product [];
+   return dbResults;
+}, {
+    name: "search_products",
+    description: "Tool for searching products",
+    schema: z.object({
+        products: z.array(z.string()).min(1),
+    })
+});
 
-    const result = await agent.invoke({
-        messages: [{
-            role: "user",
-            content: "Initialize the regateo database and tell me where is my database"
-        }]},
-    );
-    console.log('DATABASE INITIALIZED', result.messages.at(-1)?.content)
-}
+const searchDataPrompt = `You are an agent specialized in searching products from a DB
+Rules:
+    - The user will tell you which product is looking for
+    - You should provide the product which is going to be used inside the tool search_products
+    - Provide keywords or synonym which can be used for running a SELECT SQL query inside the SQL filter LIKE
+    - Try to use the tool three times. If you don't receive a succesfull response, finsh the execution of the tool
+    - Return every matching product from the tool results; Do not pick only one
+`
 
-async function main() {
-    try {
-        const sqlSchema = initDB(db);
-        await insertDataToDatabase(sqlSchema);
-    } catch (error) {
-        if (error instanceof Error) {
-            console.error('Failed to initialized DB', error);
-        } else {
-            console.error('An unknown error occurs');
-        }
-    }
-}
-main();
+const agent = createAgent({
+    model: 'anthropic:claude-sonnet-4-6',
+    tools: [searchProduct],
+    systemPrompt: searchDataPrompt,
+    responseFormat: ProductsSchema,
+});
+
+const result = await agent.invoke({
+    messages: [{
+        role: "user",
+        content: "I am looking for a bike",
+    }]
+});
+const product: Product[] = result.structuredResponse.products;
+
+console.log('PRODUCTS FOUND:', product);

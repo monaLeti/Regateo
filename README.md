@@ -25,8 +25,17 @@ Later: LangGraph negotiation, parallel conversations, buyer/seller UIs, evaluati
 ```bash
 cp .env.example .env   # add OPENAI_API_KEY
 npm install
+npm run initDB         # create SQLite DB with random seed data
 npm run dev
 npm run typecheck
+```
+
+### Database seed
+
+`src/db/index.ts` initializes a local SQLite database (`regateo.db`) and fills it with random users and products so the app has data to search and negotiate against. Run it with:
+
+```bash
+npm run initDB
 ```
 
 ## Structure (initial)
@@ -34,9 +43,12 @@ npm run typecheck
 ```
 src/
   index.ts          # entry point (console)
+  db/
+    index.ts        # DB init + random seed data
+    init.sql        # table schema
 ```
 
-Folders such as `db/`, `tools/`, `agent/`, etc. will be added as the project grows.
+Folders such as `tools/`, `agent/`, etc. will be added as the project grows.
 
 ## Learning
 

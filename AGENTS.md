@@ -29,6 +29,16 @@ Software engineer with web experience. Wants to deepen LLM agents by writing the
 4. Parallel negotiations
 5. AI sellers + evaluation
 
+## Later learning (search) — after stage 1 works
+
+Do not block the MVP on this. Evolve `searchProducts` in this order when she wants to deepen search:
+
+1. **Now (MVP):** tool params (`terms`, `maxPrice`) + SQL with **bind parameters** (`?`) and `LIKE`; LLM expands synonyms into `terms`.
+2. **Next:** SQLite **FTS5** (full-text index) instead of/`alongside` `LIKE` — better tokenization/ranking, still local.
+3. **Optional later:** synonym map (manual) and/or **embeddings** (semantic similarity) if the catalog grows or interview demos need “smart search”.
+
+Keep the tool schema stable; only swap the query implementation behind it.
+
 ## Commands
 
 ```bash

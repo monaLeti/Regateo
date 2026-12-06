@@ -6,6 +6,7 @@
   "private": true,
   "scripts": {
     "dev": "tsx --env-file=.env src/index.ts",
+    "initDB": "tsx --env-file=.env src/db/index.ts",
     "typecheck": "tsc --noEmit"
   },
   "engines": {
